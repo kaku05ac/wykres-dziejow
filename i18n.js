@@ -114,7 +114,7 @@ const TEXT = {
    [
     "Abraham",
     "Rdz 25,7",
-    "Patriarcha, który na Boże wezwanie opuszcza Charan i wyrusza w nieznane, a Bóg zmienia mu imię z Abram na Abraham, „ojciec mnóstwa narodów”. Wbrew nadziei ufa obietnicy i w starości otrzymuje syna Izaaka, dlatego św. Paweł nazywa go ojcem wszystkich wierzących (Rz 4,11). Czczą go żydzi, chrześcijanie i muzułmanie, a Kanon Rzymski wspomina go jako „naszego patriarchę”."
+    "Patriarcha, który na wezwanie Boga opuszcza Charan i wyrusza do ziemi, którą Pan obiecał mu wskazać. Zawierza Bożemu słowu, a wraz z przymierzem otrzymuje nowe imię – Abraham, „ojciec mnóstwa narodów”. Mimo podeszłego wieku i braku potomstwa nie przestaje ufać obietnicy. Zgodnie z Bożym słowem Sara rodzi Izaaka, a Abraham staje się ojcem narodu wybranego. Święty Paweł widzi w nim ojca wszystkich wierzących (Rz 4,11). Jego postać jest otaczana czcią w judaizmie, chrześcijaństwie i islamie, a Kanon Rzymski wspomina go jako „naszego patriarchę”."
    ],
    [
     "Sara",
@@ -401,7 +401,7 @@ const TEXT = {
    [
     "Abraham",
     "Ojciec narodów",
-    "Patriarcha, który na Boże wezwanie opuszcza Charan i wyrusza w nieznane, a Bóg zmienia mu imię z Abram na Abraham, „ojciec mnóstwa narodów”. Wbrew nadziei ufa obietnicy i w starości otrzymuje syna Izaaka, dlatego św. Paweł nazywa go ojcem wszystkich wierzących (Rz 4,11). Czczą go żydzi, chrześcijanie i muzułmanie, a Kanon Rzymski wspomina go jako „naszego patriarchę”.",
+    "Patriarcha, który na wezwanie Boga opuszcza Charan i wyrusza do ziemi, którą Pan obiecał mu wskazać. Zawierza Bożemu słowu, a wraz z przymierzem otrzymuje nowe imię – Abraham, „ojciec mnóstwa narodów”. Mimo podeszłego wieku i braku potomstwa nie przestaje ufać obietnicy. Zgodnie z Bożym słowem Sara rodzi Izaaka, a Abraham staje się ojcem narodu wybranego. Święty Paweł widzi w nim ojca wszystkich wierzących (Rz 4,11). Jego postać jest otaczana czcią w judaizmie, chrześcijaństwie i islamie, a Kanon Rzymski wspomina go jako „naszego patriarchę”.",
     "Rdz 12"
    ],
    [
@@ -1079,7 +1079,7 @@ const TEXT = {
    [
     "Abraham",
     "Gen 25:7",
-    "The patriarch who at God’s call leaves Haran and sets out into the unknown, and whom God renames from Abram to Abraham, “father of a multitude of nations”. Hoping against hope, he trusts the promise and in old age receives a son, Isaac, which is why St Paul calls him the father of all who believe (Rom 4:11). He is honoured by Jews, Christians and Muslims, and the Roman Canon remembers him as “our father in faith”."
+    "The patriarch who, at God’s call, leaves Haran and sets out for the land that the Lord promised to show him. He entrusts himself to God’s word, and with the covenant he receives a new name – Abraham, “father of a multitude of nations”. Despite his advanced age and lack of offspring, he does not cease to trust the promise. In accordance with God’s word, Sarah bears Isaac, and Abraham becomes the father of the chosen people. St Paul sees in him the father of all who believe (Rom 4:11). His figure is held in reverence in Judaism, Christianity and Islam, and the Roman Canon remembers him as “our father in faith”."
    ],
    [
     "Sarah",
@@ -1366,7 +1366,7 @@ const TEXT = {
    [
     "Abraham",
     "Father of the nations",
-    "The patriarch who at God’s call leaves Haran and sets out into the unknown, and whom God renames from Abram to Abraham, “father of a multitude of nations”. Hoping against hope, he trusts the promise and in old age receives a son, Isaac, which is why St Paul calls him the father of all who believe (Rom 4:11). He is honoured by Jews, Christians and Muslims, and the Roman Canon remembers him as “our father in faith”.",
+    "The patriarch who, at God’s call, leaves Haran and sets out for the land that the Lord promised to show him. He entrusts himself to God’s word, and with the covenant he receives a new name – Abraham, “father of a multitude of nations”. Despite his advanced age and lack of offspring, he does not cease to trust the promise. In accordance with God’s word, Sarah bears Isaac, and Abraham becomes the father of the chosen people. St Paul sees in him the father of all who believe (Rom 4:11). His figure is held in reverence in Judaism, Christianity and Islam, and the Roman Canon remembers him as “our father in faith”.",
     "Gen 12"
    ],
    [
