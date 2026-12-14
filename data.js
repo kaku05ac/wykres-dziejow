@@ -24,10 +24,10 @@ const am = n => START + n;
 const ABRAHAM = am(1948);   // Abraham's birth; patriarchs born before him belong to Genesis 1–11 (undated)
 
 // Lines (Gen 10 and after): tint, line colour, legend name.
-// The tints and lines sit between the soft pastels of the first version and the vivid trial (55% of the way
-// to vivid, with the lines drawn at 93% opacity); label colours stay dark enough to read on their tint (about 4.5:1).
-// Kings: dark brown alternating with a warm grey #b7a79e.
-const COL = { cain: ['#ffe46f', '#f1cc23', 'Kain i jego potomkowie', '#736214'], sem: ['#ff917e', '#e54c3a', 'Semici', '#811e17'], ham: ['#feaf78', '#ea7f29', 'Chamici', '#814302'], jap: ['#d1eb7c', '#a4bd47', 'Jafetyci', '#526319'], chu: ['#7bdfcd', '#48afa2', 'Kościół katolicki', '#015a50'], orth: ['#d09de8', '#9a56c5', 'Prawosławie', '#592773'], ref: ['#8be991', '#55b863', 'Protestantyzm', '#195c24'], pat: ['#feaf78', '#ea7f29', 'Patriarchowie', '#814302'], king: ['#d9d2cf', '#2c201b', 'Królowie Izraela i Judy'] };
+// Palette taken from a vivid poured-paint image: red-orange #eb5628, orange #f09c3f, yellow #e6c363,
+// green #3f8a3a, turquoise #2a9db0, petrol #24586b, crimson #a8344a, plum #6b2c43; kings in dark brown #2c201b
+// alternating with a warm grey #b7a79e.
+const COL = { cain: ['#ffea8c', '#fbd437', 'Kain i jego potomkowie', '#b9a735'], sem: ['#ffa491', '#eb6048', 'Semici', '#b14b3a'], ham: ['#ffb88e', '#f08341', 'Chamici', '#ba6631'], jap: ['#e4f2a0', '#b5c46a', 'Jafetyci', '#7e894f'], chu: ['#abe7d9', '#6fb7ae', 'Kościół katolicki', '#578e88'], orth: ['#dcb2e7', '#a16ecb', 'Prawosławie', '#805da0'], ref: ['#a7eea7', '#6ebd79', 'Protestantyzm', '#5d9261'], pat: ['#ffb88e', '#f08341', 'Patriarchowie', '#ba6631'], king: ['#d9d2cf', '#2c201b', 'Królowie Izraela i Judy'] };
 
 // Patriarchs: name, birth (internal year), years lived (as Scripture gives them), reference.
 // The first 19 are counted from Creation (Rdz 5; 11,10-32).
