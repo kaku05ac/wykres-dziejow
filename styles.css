@@ -114,7 +114,7 @@ h1, h2, p { margin: 0; }
 .no-hit, .no-hit * { pointer-events: none; }
 .tick-label { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; fill: var(--n-500); }
 .arc-label { font-family: var(--mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; fill: #ffffff; pointer-events: none; }
-.arc-line { stroke-linejoin: round; opacity: .85; pointer-events: none; transition: opacity .15s ease; }
+.arc-line { stroke-linejoin: round; opacity: 1; pointer-events: none; transition: opacity .15s ease; }
 .arc-line.on { opacity: 1; }
 .arc-ghost { stroke-linejoin: round; opacity: .14; pointer-events: none; }
 #arcs.dim .arc-line:not(.on) { opacity: .22; }
