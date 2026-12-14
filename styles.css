@@ -129,7 +129,7 @@ h1, h2, p { margin: 0; }
    own colour (Old Testament, New Testament, the Church) up to the slider's year. */
 .pie { pointer-events: none; }
 .pie-base { fill: var(--n-300); opacity: .12; }
-.pie-0 { fill: var(--c4); opacity: .12; }
+.pie-0 { fill: var(--c4); opacity: .10; }
 .pie-1 { fill: var(--c1); opacity: .10; }
 .pie-2 { fill: var(--c2); opacity: .08; }
 .testament-label { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; fill: var(--n-500); }
