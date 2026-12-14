@@ -645,7 +645,7 @@
       const ho = age < 150 ? 1 - age / 150 : 0, r = (on ? 11 : 9) * (1 - Math.pow(1 - p, 3));
       const stroke = on ? '#4d3340' : c[1];
       figs += `<g opacity="${p.toFixed(3)}">`
-        + `<line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(x)}" y2="${f1(y)}" stroke="${c[1]}" stroke-width=".6" opacity=".7"/>`
+        + `<line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(x)}" y2="${f1(y)}" stroke="${c[1]}" stroke-width=".9" opacity=".7"/>`
         + `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(9 + 26 * (1 - ho))}" fill="none" stroke="${c[1]}" stroke-width=".6" opacity="${(ho * 0.8).toFixed(3)}" pointer-events="none"/>`
         + `<circle data-key="${key}" cx="${f1(x)}" cy="${f1(y)}" r="${r.toFixed(2)}" fill="#fbfbfa" stroke="${stroke}" stroke-width="${on ? 1.4 : 0.9}"/>`
         + `<text class="fig-initial" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" style="font-size:${(10 * p).toFixed(2)}px">${esc(g[6] || g[0].replace(/^(Św\.|Bł\.|Kard\.|St|Cardinal)\s+/, '')[0])}</text></g>`;
