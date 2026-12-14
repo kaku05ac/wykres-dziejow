@@ -2130,7 +2130,7 @@ const UI = {
       dock: 'Oś czasu: przeciągnij, aby zmienić rok, albo użyj klawiszy strzałek', lang: 'Język',
       askBar: 'Zapytaj o historię', navBar: 'Nawigacja', askHello: 'dzień dobry',
       askIntro: 'Zapytaj o postać, wydarzenie lub epokę albo kliknij dowolny element wykresu, a pojawią się propozycje pytań. Odpowiedź uwzględni rok, w którym jesteś na osi czasu.',
-      askPh: 'Wpisz pytanie lub wybierz propozycję powyżej', askPhStart: 'Wpisz pytanie lub kliknij dowolny element wykresu', askSend: 'Wyślij', askStop: 'Stop', askKnob: 'Zapytaj', askMode: 'Czat',
+      askPh: 'Wpisz pytanie lub wybierz propozycję powyżej', askPhStart: 'Wpisz pytanie lub kliknij dowolny element wykresu', askSend: 'Wyślij', askStop: 'Stop', askKnob: 'Zapytaj', askMode: 'Czat', soundOn: 'Włącz dźwięk', soundOff: 'Wyłącz dźwięk',
       askNote: 'Odpowiada Claude (AI) i może się mylić.', askChips: 'Propozycje pytań', askLog: 'Rozmowa o historii'
     }
   },
@@ -2322,7 +2322,7 @@ const UI = {
       dock: 'Timeline: drag to change the year, or use the arrow keys', lang: 'Language',
       askBar: 'Ask about history', navBar: 'Navigation', askHello: 'hello',
       askIntro: 'Ask about a person, an event or an era, or click anything on the chart and suggested questions will appear. The answer will take into account the year you are at on the timeline.',
-      askPh: 'Type a question or choose a suggestion above', askPhStart: 'Type a question or click anything on the chart', askSend: 'Send', askStop: 'Stop', askKnob: 'Ask', askMode: 'Chat',
+      askPh: 'Type a question or choose a suggestion above', askPhStart: 'Type a question or click anything on the chart', askSend: 'Send', askStop: 'Stop', askKnob: 'Ask', askMode: 'Chat', soundOn: 'Turn sound on', soundOff: 'Turn sound off',
       askNote: 'Answered by Claude (AI), which can make mistakes.', askChips: 'Suggested questions', askLog: 'Conversation about history'
     }
   }

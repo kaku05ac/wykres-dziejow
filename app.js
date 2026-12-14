@@ -808,8 +808,90 @@
       const st = `top: ${(capY + el.reel.offsetTop).toFixed(1)}px; opacity: ${capIn ? 1 : 0}`;
       if (st !== capLast) { capLast = st; el.reelText.style.cssText = st; }
     }
+    sound.frame();
     requestAnimationFrame(loop);
   };
+
+  // ── Sound ─────────────────────────────────────────────────
+  // Every event has a soundscape (audio/<EV_IDS id>.mp3): the original soundtrack of the creation film, and for the
+  // others sounds made to sit with it (see tools/audio). A key beside the current picture turns sound on. It is off on
+  // every visit, because browsers only allow sound after a tap. While it is on, each event you arrive at plays its sound
+  // once; leaving the event fades it out. Web Audio gives the fades (and a crossfade is just a fade-out and a new start).
+  const sound = (() => {
+    const btn = $('sndBtn'), canvas = btn.parentNode;
+    let on = false, ctx = null, master = null, cur = -1, timer = 0, node = null, lastPos = '';
+    const buffers = new Map();                     // event index -> promise of its decoded audio (null if it failed)
+    const ui = () => {
+      btn.classList.toggle('is-on', on); btn.classList.toggle('is-playing', !!node);
+      btn.setAttribute('aria-pressed', on);
+      const label = on ? U().html.soundOff : U().html.soundOn;
+      btn.setAttribute('aria-label', label); btn.title = label;
+    };
+    const ensureContext = () => {
+      if (ctx) return true;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      // An iPhone keeps Web Audio silent while the ringer switch is on silent, unless the page asks for playback.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+      return true;
+    };
+    const load = i => {
+      if (!buffers.has(i)) {
+        buffers.set(i, fetch(`audio/${EV_IDS[i]}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+          .then(ab => new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); }))
+          .catch(() => { buffers.delete(i); return null; }));
+      }
+      return buffers.get(i);
+    };
+    const stop = () => {
+      const n = node; node = null;
+      if (n) {
+        const now = ctx.currentTime;
+        n.z.gain.setTargetAtTime(0, now, 0.08);   // a soft fade-out (this gain is used for nothing else)
+        try { n.src.stop(now + 0.45); } catch (e) { /* already stopped */ }
+      }
+      ui();
+    };
+    const play = buf => {
+      const t0 = ctx.currentTime, src = ctx.createBufferSource(), a = ctx.createGain(), z = ctx.createGain();
+      src.buffer = buf;
+      a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(1, t0 + 0.12);
+      src.connect(a); a.connect(z); z.connect(master);
+      src.start(t0);
+      const n = { src, z };
+      src.onended = () => { if (node === n) { node = null; ui(); } };
+      node = n; ui();
+    };
+    const begin = i => {
+      if (!on || i !== cur) return;
+      load(i).then(b => { if (b && on && cur === i && !node) play(b); });
+      if (i + 1 < EV.length) load(i + 1);           // the next one is likely, so have it ready
+    };
+    btn.addEventListener('click', () => {
+      if (on) { on = false; clearTimeout(timer); stop(); ui(); return; }
+      if (!ensureContext()) return;
+      on = true;
+      ctx.resume();
+      const unlock = ctx.createBufferSource();       // inside the tap, so that iPhone lets later sounds play
+      unlock.buffer = ctx.createBuffer(1, 1, 22050); unlock.connect(ctx.destination); unlock.start(0);
+      cur = eventAt(Math.round(state.year)); begin(cur); ui();
+    });
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+    // Called on every frame: follow the current event (a short wait while the slider is dragged, so that sweeping across
+    // events does not start a sound for each), and keep the key beside the current picture.
+    const frame = () => {
+      const i = eventAt(state.year);
+      if (on && i !== cur) { cur = i; clearTimeout(timer); stop(); timer = setTimeout(() => begin(i), state.playing ? 80 : 320); }
+      const cr = canvas.getBoundingClientRect(), rr = el.reel.getBoundingClientRect(), sr = slots[i].getBoundingClientRect();
+      const x = sr.right - cr.left + 10, y = sr.bottom - cr.top - (btn.offsetWidth || 28);
+      const inView = sr.height > 40 && sr.top >= rr.top - 2 && sr.bottom <= rr.bottom + 2;
+      const k = x.toFixed(1) + ',' + y.toFixed(1) + ',' + inView;
+      if (k !== lastPos) { lastPos = k; btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; btn.classList.toggle('is-in', inView); }
+    };
+    return { frame, relabel: ui };
+  })();
 
   // ── Controls ──────────────────────────────────────────────
   el.play.addEventListener('click', () => {
@@ -1094,6 +1176,7 @@
     langButtons.forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     buildRuler(); buildStatic(); dock.build();
     ask.relabel();
+    sound.relabel();
     slots.forEach((d, i) => d.setAttribute('aria-label', `${EV[i][0]}, ${evWhen(EV[i])}`));
     try { localStorage.setItem('lang', LANG); } catch (e) { /* storage unavailable: keep the default next time */ }
     dirty = true;
