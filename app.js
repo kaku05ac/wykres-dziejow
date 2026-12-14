@@ -259,6 +259,7 @@
     // Stop just short of the next event, so this block stays current on its last frame.
     set({ year: v[1], playing: true, stopAt: segEnd(i) - 0.6, rate: PLAY_RATE, sel: 'e' + i, hover: null });
     flyToYear(v[1]);
+    sound.sync();
   });
 
   // ── Layered timeline dock ─────────────────────────────────
@@ -813,32 +814,42 @@
   };
 
   // ── Sound ─────────────────────────────────────────────────
-  // One soundscape that never stops, like a story told in one breath. A quiet drone on G (audio/drone.mp3) plays without
-  // a break while sound is on; every event adds a layer of its own on top (audio/<EV_IDS id>.mp3: for creation the
-  // soundtrack of the original film, then a loop grown from it; for the others sounds made to sit with it, see
-  // tools/audio). When the story moves to another event the old layer fades out while the new one fades in, so you hear
-  // one sound that changes, never one clip ending and another starting. All files are exact loops: audio/loops.json
-  // gives where the looping window starts and how long it is, and Web Audio plays just that window. A key beside the
-  // current picture turns sound on; it is off on every visit, because browsers only allow sound after a tap.
+  // The sound belongs to "Odtwórz". It begins when the story begins, follows it while it runs, and ends together with
+  // the ring: when playback stops (paused, interrupted by a click, or at the end of the timeline) the sound stops with
+  // it, and at the end of the story it dies away over the last seconds, so that it is finished at the very moment the
+  // ring stops. While nothing plays there is silence, whichever event is on show.
+  // What is heard: a quiet drone on G (audio/drone.mp3) that does not break while the story runs, and on top of it a
+  // layer for the current event (audio/<EV_IDS id>.mp3: for creation the soundtrack of the original film, kept in step
+  // with the film and then grown into a loop; for the others sounds made to sit with it, see tools/audio). When the
+  // story moves on, the old layer fades out while the new one fades in: one sound that changes, never one clip ending
+  // and another starting. Every file is an exact loop; audio/loops.json gives where its looping window starts and how
+  // long it is, and Web Audio plays just that window. The key beside the current picture mutes and unmutes; it is on
+  // by default. Browsers only allow sound after a tap, and the tap on "Odtwórz" is that tap.
   const sound = (() => {
     const btn = $('sndBtn'), canvas = btn.parentNode;
-    const IN = 0.95, OUT = 1.25, MAX_BUFFERS = 6;     // time constants (s) of a layer coming in and going out
-    let on = false, ctx = null, master = null, cur = -1, timer = 0, off = 0, lastPos = '', loops = null;
-    let drone = null;                                  // { src, gain }
+    const IN = 0.95, OUT = 1.25;                       // time constants (s) of a layer coming in and going out
+    const FADE = 3.2;                                  // seconds before the ring stops over which the sound dies away
+    const HALT = 0.14;                                 // time constant (s) of the quick fade when playback is interrupted
+    const MAX_BUFFERS = 7;
+    let enabled = true;                                // the key: sound allowed
+    let live = false;                                  // the soundscape is on: sound allowed and the story is playing
+    let ctx = null, master = null, cur = -1, timer = 0, rel = 0, lastPos = '', loops = null, drone = null;
     const layers = new Map();                          // event index -> { src, gain, kill }
     const buffers = new Map();                         // file name -> promise of its decoded audio (null if it failed)
+    const ahead = new Map();                           // file name -> promise of bytes fetched before they were needed
     const ui = () => {
-      btn.classList.toggle('is-on', on); btn.classList.toggle('is-playing', on && !!drone);
-      btn.setAttribute('aria-pressed', on);
-      const label = on ? U().html.soundOff : U().html.soundOn;
+      btn.classList.toggle('is-on', enabled); btn.classList.toggle('is-playing', live && !!drone);
+      const label = enabled ? U().html.soundOff : U().html.soundOn;
       btn.setAttribute('aria-label', label); btn.title = label;
     };
+    // An iPhone keeps Web Audio silent while the ringer switch is on silent, unless the page asks for playback; and it
+    // should give the sound back to other apps once this page has fallen silent.
+    const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* not supported */ } };
+    const run = m => { try { const r = ctx[m](); if (r && r.catch) r.catch(() => { /* refused: stay silent */ }); } catch (e) { /* closed */ } };
     const ensureContext = () => {
       if (ctx) return true;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
-      // An iPhone keeps Web Audio silent while the ringer switch is on silent, unless the page asks for playback.
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
       return true;
@@ -847,101 +858,145 @@
       if (!loops) loops = fetch('audio/loops.json').then(r => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { loops = null; return null; });
       return loops;
     };
+    const bytes = name => fetch(`audio/${name}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+    const take = name => { const p = ahead.get(name); ahead.delete(name); return p ? p.then(ab => ab || bytes(name)) : bytes(name); };
+    // The two files every story starts with, and the list of loops, are fetched a few seconds after the page has
+    // loaded, so that the sound is ready at the moment "Odtwórz" is pressed (not on a slow or metered connection).
+    const prefetch = () => {
+      const c = navigator.connection;
+      if (location.protocol === 'file:') return;
+      if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
+      fetchLoops();
+      ['drone', EV_IDS[0]].forEach(n => ahead.set(n, bytes(n).catch(() => null)));
+    };
+    if (document.readyState === 'complete') setTimeout(prefetch, 2500);
+    else addEventListener('load', () => setTimeout(prefetch, 2500), { once: true });
     const load = name => {
       if (!buffers.has(name)) {
         if (buffers.size >= MAX_BUFFERS) {             // keep memory modest on phones: drop the oldest file nobody is playing
           for (const k of buffers.keys()) { if (k !== 'drone' && !(k === EV_IDS[cur]) && ![...layers.keys()].some(i => EV_IDS[i] === k)) { buffers.delete(k); break; } }
         }
-        buffers.set(name, fetch(`audio/${name}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        buffers.set(name, take(name)
           .then(ab => new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); }))
           .catch(() => { buffers.delete(name); return null; }));
       }
       return buffers.get(name);
     };
-    // A looping source of one file, silent at first; fade it in with gain.setTargetAtTime(1, ...).
-    const source = (buf, win) => {
+    // A looping source of one file (from `at` seconds in), silent at first; fade it in with gain.setTargetAtTime(1, ...).
+    const source = (buf, win, at) => {
       const src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = buf; src.loop = true;
       if (win) { src.loopStart = win[0]; src.loopEnd = Math.min(win[0] + win[1], buf.duration); }
       gain.gain.value = 0; src.connect(gain); gain.connect(master);
-      src.start();
+      src.start(0, at || 0);
       return { src, gain };
+    };
+    const retire = (k, n) => {
+      n.gain.gain.setTargetAtTime(0, ctx.currentTime, OUT);
+      if (!n.kill) n.kill = setTimeout(() => { try { n.src.stop(); n.gain.disconnect(); } catch (e) { /* gone */ } layers.delete(k); }, OUT * 7000);
     };
     // Make event i the one that is heard: bring its layer in, take every other layer out.
     const follow = i => {
-      const now = ctx.currentTime;
-      layers.forEach((n, k) => {
-        if (k === i) return;
-        n.gain.gain.setTargetAtTime(0, now, OUT);
-        if (!n.kill) n.kill = setTimeout(() => { try { n.src.stop(); n.gain.disconnect(); } catch (e) { /* gone */ } layers.delete(k); }, OUT * 7000);
-      });
+      layers.forEach((n, k) => { if (k !== i) retire(k, n); });
       const have = layers.get(i);
       if (have) {                                       // still sounding from a moment ago: just bring it back
         clearTimeout(have.kill); have.kill = 0;
-        have.gain.gain.setTargetAtTime(1, now, IN);
+        have.gain.gain.setTargetAtTime(1, ctx.currentTime, IN);
         return;
       }
       Promise.all([load(EV_IDS[i]), fetchLoops()]).then(([buf, map]) => {
-        if (!buf || !on || cur !== i || layers.has(i)) return;
-        const n = source(buf, map && map[EV_IDS[i]]);
+        if (!buf || !live || cur !== i || layers.has(i)) return;
+        // The start of the creation file is the soundtrack of the film: join it where the film is, so they keep step.
+        const film = i === 0 ? filmAt(0) : null;
+        const n = source(buf, map && map[EV_IDS[i]], film ? Math.min(film.currentTime, 10.2) : 0);
         n.gain.gain.setTargetAtTime(1, ctx.currentTime, IN);
         layers.set(i, n);
       });
-      if (i + 1 < EV.length) load(EV_IDS[i + 1]);       // the next one is likely, so have it ready
+      [1, 2].forEach(d => { if (i + d < EV.length) load(EV_IDS[i + d]); });   // the next ones are likely, so have them ready
     };
-    const start = () => {
-      if (off) { clearTimeout(off); off = 0; }
+    // Let go of everything, so that nothing keeps running (or holds the phone's audio) while it is quiet.
+    const release = () => {
+      rel = 0;
+      layers.forEach(n => { clearTimeout(n.kill); try { n.src.stop(); n.gain.disconnect(); } catch (e) { /* gone */ } });
+      layers.clear();
+      if (drone) { try { drone.src.stop(); drone.gain.disconnect(); } catch (e) { /* gone */ } drone = null; }
+      if (ctx) run('suspend');
+      session('auto');
+      ui();
+    };
+    // The story starts (or the key is switched on during it): the drone comes in, and with it the current event's layer.
+    // This runs inside the tap on "Odtwórz" (or on the key), which is what lets the browser play sound at all.
+    const begin = () => {
+      if (!ensureContext()) { enabled = false; btn.style.display = 'none'; ui(); return; }   // no Web Audio: no key
+      clearTimeout(rel); rel = 0;
+      live = true;
+      session('playback');
+      run('resume');
+      const unlock = ctx.createBufferSource();          // inside the tap, so that iPhone lets later sounds play
+      unlock.buffer = ctx.createBuffer(1, 1, 22050); unlock.connect(ctx.destination); unlock.start(0);
       const now = ctx.currentTime;
-      master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(1, now, 0.5);
-      cur = eventAt(Math.round(state.year));
-      if (!drone) {
+      master.gain.setTargetAtTime(1, now, 0.1);        // (every change of level is a glide from where it is now, never a jump)
+      cur = eventAt(state.year);
+      if (drone) drone.gain.gain.setTargetAtTime(1, now, 1.2);
+      else {
         Promise.all([load('drone'), fetchLoops()]).then(([buf, map]) => {
-          if (!buf) { on = false; ui(); return; }       // nothing to play (offline, or opened as a file): leave the key off
-          if (!on || drone) return;
+          if (!live || drone) return;
+          if (!buf) { enabled = false; live = false; clearTimeout(timer); release(); return; }   // nothing to play (offline, or opened as a file): leave the key off
           drone = source(buf, map && map.drone);
           drone.gain.gain.setTargetAtTime(1, ctx.currentTime, 1.2);
           ui();
         });
       }
-      follow(cur);
+      follow(cur); ui();
     };
-    const stopAll = () => {
-      const now = ctx.currentTime;
-      master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(0, now, 0.45);
-      clearTimeout(off);
-      off = setTimeout(() => {                          // once it has faded: let go of everything, so nothing keeps running
-        off = 0;
-        layers.forEach(n => { clearTimeout(n.kill); try { n.src.stop(); n.gain.disconnect(); } catch (e) { /* gone */ } });
-        layers.clear();
-        if (drone) { try { drone.src.stop(); drone.gain.disconnect(); } catch (e) { /* gone */ } drone = null; }
-        ctx.suspend();
-      }, 2600);
+    // Playback has stopped, or the key has been switched off: the sound goes out at once (by the time the closing
+    // fade has run its course there is nothing left to take out), then everything is released.
+    const finish = () => {
+      live = false; clearTimeout(timer);
+      if (ctx) {
+        master.gain.setTargetAtTime(0, ctx.currentTime, HALT);
+        clearTimeout(rel); rel = setTimeout(release, 1000);
+      }
+      ui();
     };
-    btn.addEventListener('click', () => {
-      if (on) { on = false; clearTimeout(timer); stopAll(); ui(); return; }
-      if (!ensureContext()) return;
-      on = true;
-      ctx.resume();
-      const unlock = ctx.createBufferSource();          // inside the tap, so that iPhone lets later sounds play
-      unlock.buffer = ctx.createBuffer(1, 1, 22050); unlock.connect(ctx.destination); unlock.start(0);
-      start(); ui();
-    });
-    document.addEventListener('visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
-    // Called on every frame: follow the current event (after a short wait, so that sweeping across events while the
-    // slider is dragged, or events that fly past in "play", do not each start a layer), and keep the key beside the
-    // current picture.
+    // Seconds until the ring stops, the way the animation loop will take it: a film sets its own pace, a still picture
+    // goes by at the playback rate.
+    const timeLeft = () => {
+      let t = 0, y = state.year;
+      for (let i = eventAt(y); i < EV.length && y < state.stopAt; i++) {
+        const to = Math.min(segEnd(i), state.stopAt), v = filmAt(i);
+        t += v && !v.dataset.blocked ? (filmPos(i, to) - filmPos(i, y)) * v.duration : (to - y) / state.rate;
+        y = to;
+      }
+      return t;
+    };
+    // The sound is heard exactly while the story plays and the key is on. Called on every frame, and straight after a
+    // tap that may start the story, so that the sound begins inside that tap.
+    const sync = () => {
+      const want = enabled && state.playing;
+      if (want && !live) { if (timeLeft() > 1.5) begin(); }        // too close to the end to be worth starting
+      else if (!want && live) finish();
+    };
+    btn.addEventListener('click', () => { enabled = !enabled; ui(); sync(); });
+    document.addEventListener('visibilitychange', () => { if (!ctx || !live) return; run(document.hidden ? 'suspend' : 'resume'); });
+    // Called on every frame: keep the sound in step with the story (follow the current event after a short wait, so that
+    // events that fly past in "play" do not each start a layer; die away over the last seconds before the ring stops),
+    // and keep the key beside the current picture.
     const frame = () => {
+      sync();
       const i = eventAt(state.year);
-      if (on && ctx && i !== cur) { cur = i; clearTimeout(timer); timer = setTimeout(() => { if (on && cur === i) follow(i); }, state.playing ? 260 : 320); }
+      if (live) {
+        if (i !== cur) { cur = i; clearTimeout(timer); timer = setTimeout(() => { if (live && cur === i) follow(i); }, 260); }
+        const left = timeLeft();
+        if (left < FADE) { const x = Math.max(0, left) / FADE; master.gain.setTargetAtTime(x * x * (3 - 2 * x), ctx.currentTime, 0.05); }
+      }
       const cr = canvas.getBoundingClientRect(), rr = el.reel.getBoundingClientRect(), sr = slots[i].getBoundingClientRect();
       const x = sr.right - cr.left + 4, y = sr.bottom - cr.top - (btn.offsetWidth || 28) + 8;   // the bare speaker sits a little inside its 28 px box
       const inView = sr.height > 40 && sr.top >= rr.top - 2 && sr.bottom <= rr.bottom + 2;
       const k = x.toFixed(1) + ',' + y.toFixed(1) + ',' + inView;
       if (k !== lastPos) { lastPos = k; btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; btn.classList.toggle('is-in', inView); }
     };
-    return { frame, relabel: ui };
+    return { frame, sync, relabel: ui };
   })();
 
   // ── Controls ──────────────────────────────────────────────
@@ -949,6 +1004,7 @@
     set(s => (s.year >= END
       ? { year: START, playing: true, stopAt: END, rate: PLAY_RATE, sel: null }
       : { playing: !s.playing, stopAt: s.playing ? s.stopAt : END, rate: s.playing ? s.rate : PLAY_RATE }));
+    sound.sync();                                       // this tap is what lets the sound begin (or stops it)
   });
   el.eventList.addEventListener('click', e => {
     const b = e.target.closest('[data-ev]'); if (!b) return;
